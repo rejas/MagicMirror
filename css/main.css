@@ -176,7 +176,6 @@ sup {
 }
 
 .region.right {
-  right: 0;
   text-align: right;
 }
 
@@ -184,31 +183,62 @@ sup {
   top: 0;
 }
 
-.region.top.center,
-.region.bottom.center {
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.region.top.right,
-.region.top.left,
-.region.top.center {
-  top: 100%;
-}
-
 .region.bottom {
   bottom: 0;
 }
 
-.region.bottom.right,
-.region.bottom.center,
-.region.bottom.left {
-  bottom: 100%;
-}
-
+/*
+ * The top and bottom bars are grids: the bar's own container spans the full
+ * width, and the left, center and right regions share one row. Both side
+ * columns always have the same width, so the center stays centered and the
+ * sides cannot run into each other.
+ */
 .region.bar {
   width: 100%;
   text-align: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.region.top.bar {
+  grid-template-areas:
+    "bar bar bar"
+    "left center right";
+  align-items: start;
+}
+
+.region.bottom.bar {
+  grid-template-areas:
+    "left center right"
+    "bar bar bar";
+  align-items: end;
+}
+
+.region.bar > .container {
+  grid-area: bar;
+}
+
+.region.bar > .region {
+  position: relative;
+  min-width: 0;
+}
+
+.region.bar > .left {
+  grid-area: left;
+}
+
+.region.bar > .center {
+  grid-area: center;
+}
+
+.region.bar > .right {
+  grid-area: right;
+}
+
+/* A side region may use the whole row when the other two regions are empty. */
+.region.bar:has(> .center > .container.hidden):has(> .right > .container.hidden) > .left,
+.region.bar:has(> .left > .container.hidden):has(> .center > .container.hidden) > .right {
+  grid-column: 1 / -1;
 }
 
 .region.third,
