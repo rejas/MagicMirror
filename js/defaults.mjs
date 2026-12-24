@@ -23,6 +23,9 @@ const defaults = {
 	timeFormat: 24,
 	units: "metric",
 	zoom: 1,
+	// Size of the grid for modules which use `grid` instead of `position`.
+	gridRows: 12,
+	gridColumns: 12,
 	customCss: "config/custom.css",
 	foreignModulesDir: "modules",
 	defaultModulesDir: "defaultmodules",

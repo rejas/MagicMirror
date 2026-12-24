@@ -234,10 +234,33 @@ sup {
   text-align: left;
 }
 
-.region table {
+.region table,
+.grid-cell table {
   width: 100%;
   border-spacing: 0;
   border-collapse: separate;
+}
+
+/**
+ * Grid Definitions.
+ */
+
+.grid-layout {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns, 12), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--grid-rows, 12), minmax(0, 1fr));
+  column-gap: var(--gap-modules);
+  pointer-events: none;
+}
+
+.grid-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /**

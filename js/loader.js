@@ -123,6 +123,7 @@ const getModuleData = async () => {
 			path: `${moduleFolder}/`,
 			file: `${moduleName}.js`,
 			position: moduleData.position,
+			grid: moduleData.grid,
 			animateIn: moduleData.animateIn,
 			animateOut: moduleData.animateOut,
 			hiddenOnStartup: moduleData.hiddenOnStartup,

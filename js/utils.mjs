@@ -8,6 +8,7 @@ import { Linter } from "eslint";
 import Log from "./logger.mjs";
 import defaults from "./defaults.mjs";
 import { clock as deprecatedClock, configs as deprecatedConfigs } from "./deprecated.mjs";
+import { parseGridArea } from "./grid.mjs";
 import { getConfigFilePath } from "#server_functions";
 
 const modulePositions = []; // will get list from index.html
@@ -255,8 +256,9 @@ const formatConfigSyntaxErrors = (errors) => {
  *  - `modules` is an array
  *  - every entry has a `module` property of type string
  *  - every entry's `position` (if set) is a known region from index.html
+ *  - every entry's `grid` (if set) is an area inside the configured grid
  *
- * Unknown positions produce a warning; structural errors throw an error so the
+ * Unknown positions and invalid grid areas produce a warning; structural errors throw an error so the
  * outer validation flow can decide how to report and terminate.
  * @param {object} data - The full config object to validate.
  * @throws {ConfigError} When the modules structure is invalid.
@@ -270,6 +272,8 @@ const validateModulePositions = (data) => {
 	if (data.modules !== undefined && !Array.isArray(data.modules)) {
 		throw new ConfigError("This module configuration contains errors:\nmodules must be an array");
 	}
+
+	const gridSize = { rows: data.gridRows, columns: data.gridColumns };
 
 	// Validate each module entry
 	for (const [index, mod] of (data.modules ?? []).entries()) {
@@ -292,6 +296,16 @@ const validateModulePositions = (data) => {
 		if (mod.position && !positionList.includes(mod.position)) {
 			Log.warn(`Module ${index} ("${mod.module}") uses unknown position: "${mod.position}"`);
 			Log.warn(`Known positions are: ${positionList.join(", ")}`);
+		}
+
+		// `grid` is optional. It only warns, so that a config never stops working because of it
+		if (mod.grid !== undefined) {
+			if (mod.position !== undefined) {
+				Log.warn(`Module ${index} ("${mod.module}") has both "position" and "grid", "grid" is ignored`);
+			} else if (!parseGridArea(mod.grid, gridSize)) {
+				Log.warn(`Module ${index} ("${mod.module}") uses invalid grid area: ${JSON.stringify(mod.grid)}`);
+				Log.warn(`Use "rowStart / columnStart / rowEnd / columnEnd" within ${gridSize.rows} rows and ${gridSize.columns} columns`);
+			}
 		}
 	}
 

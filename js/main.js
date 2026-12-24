@@ -3,6 +3,7 @@ import "./module.js";
 // Ensure formatTime is available as a global bridge before default modules (e.g. clock, weather) load.
 import "../defaultmodules/utils.mjs";
 import { AnimateCSSIn, AnimateCSSOut, addAnimateCSS, removeAnimateCSS } from "./animateCSS.js";
+import { parseGridArea } from "./grid.mjs";
 import { loadModules } from "./loader.js";
 import { io } from "./socketclient.js";
 import { Translator } from "./translator.js";
@@ -10,21 +11,70 @@ import { Translator } from "./translator.js";
 let modules = [];
 
 /**
- * Create dom objects for all modules that are configured for a specific position.
+ * Get the number of rows and columns of the grid layout.
+ * @returns {{rows: number, columns: number}} The configured grid size.
+ */
+const getGridSize = () => ({ rows: globalThis.config.gridRows, columns: globalThis.config.gridColumns });
+
+/**
+ * Select the grid cell for an area, creating it on first use. Modules with the same area share a cell.
+ * @param {string} area The normalized grid area.
+ * @returns {HTMLElement | void} the cell element, or nothing when index.html has no grid layout
+ */
+const selectGridCell = (area) => {
+	const layout = document.querySelector(".grid-layout");
+	if (!layout) {
+		Log.warn(`index.html has no .grid-layout element, cannot show a module in grid area "${area}".`);
+		return;
+	}
+
+	let cell = layout.querySelector(`[data-grid-area="${area}"]`);
+	if (!cell) {
+		const { rows, columns } = getGridSize();
+		layout.style.setProperty("--grid-rows", rows);
+		layout.style.setProperty("--grid-columns", columns);
+
+		cell = document.createElement("div");
+		cell.className = "grid-cell";
+		cell.dataset.gridArea = area;
+		cell.style.gridArea = area;
+		layout.appendChild(cell);
+	}
+
+	return cell;
+};
+
+/**
+ * Select the element a module is rendered into. A position takes precedence over a grid area.
+ * @param {object} data The module data.
+ * @returns {HTMLElement | void} the wrapper element, or nothing when the module is not displayed
+ */
+const selectModuleWrapper = (data) => {
+	if (typeof data.position === "string") {
+		return selectWrapper(data.position);
+	}
+
+	const area = parseGridArea(data.grid, getGridSize());
+	if (area) {
+		return selectGridCell(area);
+	}
+};
+
+/**
+ * Create dom objects for all modules that are configured for a position or a grid area.
  */
 const createDomObjects = async () => {
 	const domCreationPromises = [];
 
 	modules.forEach((module) => {
-		if (typeof module.data.position !== "string") {
+		const wrapper = selectModuleWrapper(module.data);
+		if (!wrapper) {
 			return;
 		}
 
 		let haveAnimateIn = null;
 		// check if have valid animateIn in module definition (module.data.animateIn)
 		if (module.data.animateIn && AnimateCSSIn.indexOf(module.data.animateIn) !== -1) haveAnimateIn = module.data.animateIn;
-
-		const wrapper = selectWrapper(module.data.position);
 
 		const dom = document.createElement("div");
 		dom.id = module.identifier;
@@ -671,7 +721,7 @@ export const MM = {
 			return;
 		}
 
-		if (!module.data.position) {
+		if (!module.data.position && !parseGridArea(module.data.grid, getGridSize())) {
 			Log.warn("module tries to update the DOM without being displayed.");
 			return;
 		}
